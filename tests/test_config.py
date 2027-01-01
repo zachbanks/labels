@@ -35,9 +35,9 @@ def test_values_in_the_file_replace_the_defaults(tmp_path: Path) -> None:
 
 
 def test_a_time_setting_takes_a_fraction_of_a_second(tmp_path: Path) -> None:
-    config = load_config(write(tmp_path, "[agent]\npoll_seconds = 0.5\nscan_seconds = 3\n"))
+    config = load_config(write(tmp_path, "[agent]\npoll_seconds = 0.5\nreconnect_seconds = 3\n"))
 
-    assert (config.agent.poll_seconds, config.agent.scan_seconds) == (0.5, 3)
+    assert (config.agent.poll_seconds, config.agent.reconnect_seconds) == (0.5, 3)
 
 
 @pytest.mark.parametrize(

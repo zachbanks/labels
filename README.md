@@ -71,6 +71,8 @@ Rules that save labels:
 - A print is sent one time. A failed or unclear print is reported in the job and is not sent again.
 - The date and time on a label is the time of the request, not the time the printer came on.
 - `printed` means the printer accepted the label. The printer does not report that paper came out.
+- The agent keeps the Bluetooth connection to each printer open, so a label prints in a few seconds.
+  While the agent runs, the Nelko phone app cannot connect to those printers. Stop the agent to use the app.
 
 ### Set up
 

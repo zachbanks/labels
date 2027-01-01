@@ -11,8 +11,8 @@ a Home Assistant button or a phone shortcut.
                     |  HTTPS + client token                      |
     API:      labels-api   (templates, checks, job queue)        |
                     ^  HTTP + agent token                        |
-    agent:    labels-agent (waits for a printer, prints)         |
-                    |                                            |
+    agent:    labels-agent (holds the connections, prints)       |
+                    |  one `p21 hold` process per printer        |
     printer:  p21 (p21studio)  -- Bluetooth -->  Nelko P21  <----+
 
 | Module | Owns |
@@ -22,7 +22,8 @@ a Home Assistant button or a phone shortcut.
 | `templates/*.p21.json` | The label designs. The format belongs to p21studio |
 | `jobs.py` | The queue: wait, expiry, the duplicate guard and the size limit |
 | `api.py` | The REST API |
-| `agent.py` | The only code that uses Bluetooth, through `p21` |
+| `agent.py` | The loop: keep a link to each printer, ask the API for work, print |
+| `holder.py` | One `p21 hold` process: the open connection to one printer. The only code that starts `p21` for the service |
 | `config.py` | The TOML config and the secrets from the environment |
 | `heartbeat.py` | The push to the uptime monitor |
 | `cli.py` | The `label` command. It prints directly, without the service |
@@ -33,7 +34,12 @@ a Home Assistant button or a phone shortcut.
   container, and the agent stays on a machine with Bluetooth. A Docker container on macOS cannot use Bluetooth.
 - **The agent asks for work (poll).** The API never calls the agent, so the agent needs no open port.
 - **The queue is in memory.** A job lives 2 minutes at most, so a restart loses little. There is no database.
-- **The agent scans only while a job waits.** An idle service makes no Bluetooth traffic.
+- **The agent keeps a connection open to each printer that is on.** A new Bluetooth connection takes about
+  5 seconds, and a scan before it takes 3 more. With the connection open, a label starts in about a second.
+  The costs: the Nelko phone app cannot connect to a printer while the agent runs, and the agent tries to
+  connect to each printer that is off, all the time.
+- **One `p21 hold` process per printer.** A printer that is off or slow does not delay another printer, and
+  the agent needs no threads for Bluetooth.
 - **A print is never sent again.** The printer gives no confirmation, and a second send can waste a label.
 - **The API fills the date and time** (the `datetime` value). The label shows the time of the request.
 - **Printers belong to the agent config.** An address means something only on that machine: a MAC address on
