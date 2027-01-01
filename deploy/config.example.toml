@@ -13,8 +13,8 @@ heartbeat_seconds = 60
 
 [agent]
 api_url = "http://127.0.0.1:8721"
-poll_seconds = 2                        # Time between two requests for work.
-scan_seconds = 2                        # Length of one Bluetooth scan. Raise it if a printer is missed.
+poll_seconds = 1                        # Time between two requests for work.
+reconnect_seconds = 5                   # Shortest time between two tries to connect to one printer.
 print_timeout_seconds = 90
 heartbeat_seconds = 60
 

@@ -60,14 +60,14 @@ class AgentConfig:
     Attributes:
         api_url: Where the agent finds the REST API.
         poll_seconds: The time between two requests for work.
-        scan_seconds: How long one Bluetooth scan for printers lasts.
+        reconnect_seconds: The shortest time between two tries to connect to one printer.
         print_timeout_seconds: How long the agent waits for one print to end.
         heartbeat_seconds: The time between pushes to the uptime monitor.
     """
 
     api_url: str = "http://127.0.0.1:8721"
-    poll_seconds: float = 2
-    scan_seconds: float = 2
+    poll_seconds: float = 1
+    reconnect_seconds: float = 5
     print_timeout_seconds: float = 90
     heartbeat_seconds: float = 60
 
