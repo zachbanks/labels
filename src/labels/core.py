@@ -72,13 +72,16 @@ TEMPLATES = {
 }
 
 
-def clean_values(template: Template, values: Mapping[str, str], raw: bool = False) -> dict[str, str]:
+def clean_values(
+    template: Template, values: Mapping[str, str], raw: bool = False, caps: bool = False
+) -> dict[str, str]:
     """Return the value for each field of the template, cleaned for print.
 
     Args:
         template: The template to fill.
         values: The values as the user gave them. Values that the template does not use are dropped.
         raw: Keep the text as typed (no Title Case).
+        caps: Print the text in capital letters. It wins over `raw`.
 
     Raises:
         LabelError: A value is missing or empty.
@@ -93,7 +96,9 @@ def clean_values(template: Template, values: Mapping[str, str], raw: bool = Fals
         if not value:
             raise LabelError(f"The {field} is empty. Give a {field} to print.", EXIT_USAGE)
         cleaned[field] = value
-    if TEXT_FIELD in cleaned and not raw:
+    if TEXT_FIELD in cleaned and caps:
+        cleaned[TEXT_FIELD] = cleaned[TEXT_FIELD].upper()
+    elif TEXT_FIELD in cleaned and not raw:
         cleaned[TEXT_FIELD] = title_case(cleaned[TEXT_FIELD])
     return cleaned
 

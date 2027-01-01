@@ -40,6 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
         if TEXT_FIELD in template.fields:
             command.add_argument(TEXT_FIELD, nargs="+", help=f"The text to print. {LINE_BREAK} starts a new line")
             command.add_argument("--raw", action="store_true", help="Keep the text as typed (no Title Case)")
+            command.add_argument("--caps", action="store_true", help="Print the text in capital letters")
         command.add_argument("--border", action="store_true", help="Draw a line around the label")
     return parser
 
@@ -74,7 +75,8 @@ def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run) -> int
         typed = {field: getattr(arguments, field) for field in template.fields}
         if TEXT_FIELD in typed:
             typed[TEXT_FIELD] = " ".join(typed[TEXT_FIELD])
-        values = clean_values(template, typed, raw=getattr(arguments, "raw", False))
+        options = {name: getattr(arguments, name, False) for name in ("raw", "caps")}
+        values = clean_values(template, typed, **options)
         command = [*PRINT_COMMAND, str(label_source(template, arguments.border))]
         for field, value in values.items():
             command += ["--var", f"{field}={value}"]

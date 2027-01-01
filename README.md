@@ -22,6 +22,7 @@ Print label templates on Nelko P21 Bluetooth label printers, without the phone a
 
 - Text goes to Title Case. Words that already have a capital letter stay as typed (`eBay`, `USB-C`).
   `--raw` keeps all the text as typed: `label text --raw see notes`.
+- `--caps` prints the text in capital letters: `label text --caps garage bin`.
 - `--border` draws a line around the label: `label text --border garage bin`. It works with every template.
 - `\n` starts a new line: `label text 'line one\nline two'`.
 - Long text wraps and shrinks to fit.
@@ -63,6 +64,7 @@ Every request except `/health` needs the header `Authorization: Bearer <client t
 | `values` | The template fields, for example `{"text": "garage bin 4"}` |
 | `printer` | A printer alias. Without it, the first printer that is on prints |
 | `raw` | `true` keeps the text as typed (no Title Case) |
+| `caps` | `true` prints the text in capital letters |
 | `border` | `true` draws a line around the label. Without it, the `border` setting decides (default: no line) |
 
 Rules that save labels:
