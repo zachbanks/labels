@@ -42,12 +42,14 @@ class PrintRequest(BaseModel):
         values: The template values, for example `{"text": "drill bits", "id": "000-0123"}`.
         printer: The printer alias. None prints on the first printer that is on.
         raw: Keep the text as typed (no Title Case).
+        border: Draw a line around the label. None uses the `border` setting.
     """
 
     template: str | None = None
     values: dict[str, str] = Field(default_factory=dict)
     printer: str | None = None
     raw: bool = False
+    border: bool | None = None
 
 
 class AgentPoll(BaseModel):
@@ -148,7 +150,9 @@ def _queue_label(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"No printer is named {request.printer}. Known: {known}.")
     try:
         values = clean_values(TEMPLATES[name], request.values, raw=request.raw)
-        return queue.submit(name, values, request.printer, now().strftime(config.api.timestamp_format))
+        border = config.api.border if request.border is None else request.border
+        stamp = now().strftime(config.api.timestamp_format)
+        return queue.submit(name, values, request.printer, stamp, border=border)
     except LabelError as error:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
     except DuplicateJobError as error:

@@ -26,7 +26,7 @@ from labels.config import (
     load_config,
     read_secret,
 )
-from labels.core import TEMPLATES
+from labels.core import TEMPLATES, label_source
 from labels.holder import Holder
 
 STAMP_VALUE = "datetime"
@@ -152,7 +152,8 @@ class Agent:
         A print is never sent again: a second send can waste a label.
         """
         values = {**job["values"], STAMP_VALUE: job["stamp"]}
-        return link.print(TEMPLATES[job["template"]].path, values, self.config.agent.print_timeout_seconds)
+        source = label_source(TEMPLATES[job["template"]], job.get("border", False))
+        return link.print(source, values, self.config.agent.print_timeout_seconds)
 
     def close(self) -> None:
         """End every connection."""

@@ -48,6 +48,7 @@ def test_a_time_setting_takes_a_fraction_of_a_second(tmp_path: Path) -> None:
         ('[api]\nport = "x"\n', "port"),
         ("[api]\nport = 1.5\n", "port"),
         ("[api]\nheartbeat_seconds = true\n", "heartbeat_seconds"),
+        ("[api]\nborder = 1\n", "border"),
         ("[printers]\ndesk = 5\n", "desk"),
         ("[api\n", "TOML"),
     ],

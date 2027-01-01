@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,6 +13,13 @@ from labels.titlecase import title_case
 TEMPLATE_DIR = Path(__file__).parent / "templates"
 LINE_BREAK = "\\n"
 ID_PREFIX = "#"
+
+# The border, in printer dots. The frame stays off the label edge, because the paper can sit a little
+# off center. The template content is scaled into the space inside the frame.
+BORDER_X, BORDER_Y, BORDER_WIDTH, BORDER_HEIGHT, BORDER_STROKE, BORDER_RADIUS = 3, 3, 278, 90, 2, 8
+BORDER_PADDING = 5
+LABEL_WIDTH, LABEL_HEIGHT = 284, 96  # shortcut: every template is 14x40; read `media` when one is not
+BORDER_DIR = Path(tempfile.gettempdir()) / "labels-border"
 
 EXIT_USAGE = 2
 EXIT_TOOL_MISSING = 127
@@ -87,3 +96,32 @@ def clean_values(template: Template, values: Mapping[str, str], raw: bool = Fals
     if TEXT_FIELD in cleaned and not raw:
         cleaned[TEXT_FIELD] = title_case(cleaned[TEXT_FIELD])
     return cleaned
+
+
+def label_source(template: Template, border: bool) -> Path:
+    """Return the label file to print: the template file, or a copy with a border around it.
+
+    The copy has a frame, and each element of the template is scaled to fit inside the frame.
+    Text with no fixed size then fits its smaller box by itself.
+
+    Args:
+        template: The template to print.
+        border: Draw a line around the label.
+    """
+    if not border:
+        return template.path
+    label = json.loads(template.path.read_text(encoding="utf-8"))
+    inset = BORDER_STROKE + BORDER_PADDING
+    x_scale = (BORDER_WIDTH - 2 * inset) / LABEL_WIDTH
+    y_scale = (BORDER_HEIGHT - 2 * inset) / LABEL_HEIGHT
+    for element in label["elements"]:
+        element["x"] = BORDER_X + inset + round(element["x"] * x_scale)
+        element["y"] = BORDER_Y + inset + round(element["y"] * y_scale)
+        element["w"] = int(element["w"] * x_scale)
+        element["h"] = int(element["h"] * y_scale)
+    frame = {"type": "rect", "x": BORDER_X, "y": BORDER_Y, "w": BORDER_WIDTH, "h": BORDER_HEIGHT}
+    label["elements"].insert(0, {**frame, "stroke": BORDER_STROKE, "radius": BORDER_RADIUS})
+    BORDER_DIR.mkdir(parents=True, exist_ok=True)
+    path = BORDER_DIR / template.path.name
+    path.write_text(json.dumps(label), encoding="utf-8")
+    return path

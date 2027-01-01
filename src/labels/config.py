@@ -19,8 +19,8 @@ API_HEARTBEAT_URL_ENV = "LABELS_API_HEARTBEAT_URL"
 AGENT_HEARTBEAT_URL_ENV = "LABELS_AGENT_HEARTBEAT_URL"
 
 
-_SETTING_TYPES = {"str": str, "int": int, "float": float}
-_TYPE_NAMES = {str: "text", int: "a whole number", float: "a number"}
+_SETTING_TYPES = {"str": str, "int": int, "float": float, "bool": bool}
+_TYPE_NAMES = {str: "text", int: "a whole number", float: "a number", bool: "true or false"}
 Table = TypeVar("Table", "ApiConfig", "AgentConfig")
 
 
@@ -36,6 +36,7 @@ class ApiConfig:
         host: The address to listen on. Keep 127.0.0.1 behind `tailscale serve`.
         port: The port to listen on.
         default_template: The template for a request that names none. "" turns the default off.
+        border: Draw a line around the label when a request does not say.
         job_timeout_seconds: How long a job waits for a printer before it is dropped.
         duplicate_window_seconds: How long an identical request is refused. 0 turns the guard off.
         max_queued_jobs: How many jobs can wait at one time.
@@ -46,6 +47,7 @@ class ApiConfig:
     host: str = "127.0.0.1"
     port: int = 8721
     default_template: str = "time"
+    border: bool = False
     job_timeout_seconds: float = 120
     duplicate_window_seconds: float = 5
     max_queued_jobs: int = 5
