@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "labels"
+version = "0.1.0"
+description = "Print my label templates on the Nelko P21 printers"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Zach Banks" }]
+dependencies = []
+
+[project.scripts]
+label = "labels.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.14", "basedpyright>=1.31"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/labels"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "ANN", "D", "SIM", "RUF"]
+ignore = ["D203", "D213"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"

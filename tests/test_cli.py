@@ -1,0 +1,141 @@
+"""The `label` command: what it sends to `tt` and `p21`."""
+
+import json
+import shutil
+import subprocess
+
+import pytest
+
+from labels import cli
+
+TOOLS_INSTALLED = all(shutil.which(tool) for tool in ("tt", "p21"))
+
+
+class FakeRunner:
+    """Stand in for subprocess.run and record each command."""
+
+    def __init__(self, print_exit_code: int = 0, missing_tool: str | None = None) -> None:
+        self.print_exit_code = print_exit_code
+        self.missing_tool = missing_tool
+        self.commands: list[list[str]] = []
+
+    def __call__(self, command: list[str], **options: object) -> subprocess.CompletedProcess[str]:
+        self.commands.append(list(command))
+        if command[0] == self.missing_tool:
+            raise FileNotFoundError(command[0])
+        if command[0] == "tt":
+            return subprocess.CompletedProcess(command, 0, stdout=str(options["input"]).title(), stderr="")
+        return subprocess.CompletedProcess(command, self.print_exit_code)
+
+    @property
+    def print_command(self) -> list[str]:
+        """Return the one `p21` command that ran."""
+        (command,) = [command for command in self.commands if command[0] == "p21"]
+        return command
+
+    def printed_values(self) -> dict[str, str]:
+        """Return the template values passed with --var."""
+        command = self.print_command
+        values = [command[index + 1] for index, word in enumerate(command) if word == "--var"]
+        return dict(value.split("=", 1) for value in values)
+
+
+def test_text_label_is_title_cased_and_printed_with_the_text_template() -> None:
+    runner = FakeRunner()
+
+    exit_code = cli.main(["text", "garage", "bin", "4"], run=runner)
+
+    assert exit_code == 0
+    assert runner.print_command[:3] == ["p21", "print", str(cli.TEMPLATE_DIR / "text.p21.json")]
+    assert runner.printed_values() == {"text": "Garage Bin 4"}
+
+
+def test_raw_keeps_the_text_as_typed() -> None:
+    runner = FakeRunner()
+
+    cli.main(["text", "--raw", "eBay returns"], run=runner)
+
+    assert runner.printed_values() == {"text": "eBay returns"}
+    assert all(command[0] != "tt" for command in runner.commands)
+
+
+def test_backslash_n_starts_a_new_line() -> None:
+    runner = FakeRunner()
+
+    cli.main(["text", r"line one\nline two"], run=runner)
+
+    assert runner.printed_values() == {"text": "Line One\nLine Two"}
+
+
+def test_hb_label_title_cases_the_text_but_not_the_id() -> None:
+    runner = FakeRunner()
+
+    exit_code = cli.main(["hb", "#000-0123", "drill", "bits"], run=runner)
+
+    assert exit_code == 0
+    assert runner.print_command[2] == str(cli.TEMPLATE_DIR / "hb.p21.json")
+    assert runner.printed_values() == {"id": "000-0123", "text": "Drill Bits"}
+
+
+@pytest.mark.parametrize("template", ["pis", "time"])
+def test_time_stamp_labels_need_no_values(template: str) -> None:
+    runner = FakeRunner()
+
+    exit_code = cli.main([template], run=runner)
+
+    assert exit_code == 0
+    assert runner.commands == [["p21", "print", str(cli.TEMPLATE_DIR / f"{template}.p21.json")]]
+
+
+@pytest.mark.parametrize("arguments", [["text", "  "], ["hb", "#", "drill bits"], ["hb", "000-0123", " "]])
+def test_empty_value_is_refused_and_nothing_prints(arguments: list[str], capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner()
+
+    exit_code = cli.main(arguments, run=runner)
+
+    assert exit_code == cli.EXIT_USAGE
+    assert runner.commands == []
+    assert "is empty" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("tool", ["tt", "p21"])
+def test_missing_tool_is_reported_by_name(tool: str, capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner(missing_tool=tool)
+
+    exit_code = cli.main(["text", "garage bin"], run=runner)
+
+    assert exit_code == cli.EXIT_TOOL_MISSING
+    assert f"`{tool}` is not installed" in capsys.readouterr().err
+
+
+def test_printer_failure_keeps_the_p21_exit_code() -> None:
+    runner = FakeRunner(print_exit_code=4)
+
+    assert cli.main(["text", "garage bin"], run=runner) == 4
+
+
+def test_every_template_has_a_file_that_uses_its_fields() -> None:
+    for template in cli.TEMPLATES.values():
+        text = template.path.read_text(encoding="utf-8")
+        json.loads(text)
+        for field in template.fields:
+            assert "{{" + field + "}}" in text, f"{template.path.name} does not use {field}"
+
+
+def test_no_template_file_is_left_without_a_command() -> None:
+    files = {path.name for path in cli.TEMPLATE_DIR.glob("*.p21.json")}
+
+    assert files == {template.path.name for template in cli.TEMPLATES.values()}
+
+
+@pytest.mark.skipif(not TOOLS_INSTALLED, reason="needs the tt and p21 commands")
+@pytest.mark.parametrize(
+    "arguments",
+    [["text", "garage bin 4"], ["hb", "000-0123", "drill bits"], ["pis"], ["time"]],
+)
+def test_real_tools_print_each_template_on_the_mock_printer(
+    arguments: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("P21_DEVICE", "mock:")
+
+    assert cli.main(arguments) == 0
