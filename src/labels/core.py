@@ -52,12 +52,13 @@ TEMPLATES = {
     template.name: template
     for template in (
         Template("text", "Text, sized to fit and centered", (TEXT_FIELD,)),
-        # shortcut: the date is the print day, not the request day (they differ only when a job waits
-        # over midnight). Fill `date` in the API like `datetime` if that matters.
+        # shortcut: the date of `dated` and `date` is the print day, not the request day (they differ
+        # only when a job waits over midnight). Fill `date` in the API like `datetime` if that matters.
         Template("dated", "Text on line 1 and the date, small, on line 2", (TEXT_FIELD,)),
         Template("hb", "Text on line 1 and `HB ID: #<id>` on line 2", (ID_FIELD, TEXT_FIELD)),
         Template("pis", "`PIS:` and the date and time"),
         Template("time", "The date and time"),
+        Template("date", "The date"),
     )
 }
 

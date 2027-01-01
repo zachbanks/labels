@@ -18,6 +18,7 @@ Print label templates on Nelko P21 Bluetooth label printers, without the phone a
 | Homebox | `label hb 000-0123 drill bits` | `Drill Bits` on line 1, `HB ID: #000-0123` on line 2 |
 | PIS time stamp | `label pis` | `PIS: 2027-01-01 10:34:23` |
 | Time stamp | `label time` | `2027-01-01 10:34:23` |
+| Date stamp | `label date` | `2027-01-01` |
 
 - Text goes to Title Case. Words that already have a capital letter stay as typed (`eBay`, `USB-C`).
   `--raw` keeps all the text as typed: `label text --raw see notes`.
