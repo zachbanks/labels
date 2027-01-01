@@ -1,6 +1,6 @@
 # labels
 
-The `label` command prints my label templates on the Nelko P21 printers.
+The `label` command prints label templates on Nelko P21 Bluetooth label printers, without the phone app.
 
 `label` fills a template and hands it to `p21`
 ([my fork of p21studio](https://github.com/zachbanks/p21studio)), which renders and prints it.
@@ -26,10 +26,13 @@ Try a label without a printer. This saves a PNG and uses no label:
 
 ## Install
 
-1. Install `p21` and `tt`, and set the printer with `p21 scan` and `p21 use <device>`.
-2. Install `label`:
+1. Install `p21` from [the fork](https://github.com/zachbanks/p21studio) and `tt` from
+   [texttool](https://github.com/zachbanks/texttool).
+2. Turn the printer on, close the Nelko phone app, then run `p21 scan` and `p21 use <device>`.
+3. Install `label`:
 
-       uv tool install -e ~/Code/labels
+       git clone https://github.com/zachbanks/labels
+       uv tool install -e labels
 
 ## Templates
 
@@ -53,3 +56,20 @@ The tests use a fake runner, so they print nothing. Four tests run the real `tt`
 They skip when those commands are not installed.
 
 Each change gets a branch, a worktree in `.worktrees/<branch>` and a PR. Commit messages are in English.
+
+The plan for new front ends (form, REST API, Home Assistant, phone) is in [docs/architecture.md](docs/architecture.md).
+
+## Credits
+
+This project prints nothing by itself. It stands on this work:
+
+- [p21studio](https://github.com/mocchan0221/p21studio) by mocchan0221 (MIT). It renders every label and talks
+  to the printer. `label` calls its `p21` command, and the template format is its format.
+- [nelko-p21-print](https://github.com/merlinschumacher/nelko-p21-print) by Merlin Schumacher. It is the original
+  reverse engineering of the P21 protocol, which p21studio builds on.
+
+This project is not affiliated with Nelko.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
