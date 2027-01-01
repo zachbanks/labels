@@ -121,3 +121,11 @@ def test_the_agent_reports_printers_claims_a_job_and_reports_the_result(client: 
     printers = client.get("/printers", headers=CLIENT).json()
     assert printers["printers"] == ["desk"]
     assert printers["agent_seen_seconds_ago"] is not None
+
+
+def test_caps_in_a_request_queues_the_text_in_capital_letters(client: TestClient) -> None:
+    body = {"template": "text", "values": {"text": "drill bits"}, "caps": True}
+
+    job = client.post("/print", json=body, headers=CLIENT).json()
+
+    assert job["values"] == {"text": "DRILL BITS"}

@@ -159,3 +159,11 @@ def test_real_p21_prints_each_template_on_the_mock_printer(
     monkeypatch.setenv("P21_DEVICE", "mock:")
 
     assert cli.main(arguments) == 0
+
+
+def test_caps_prints_the_text_in_capital_letters_but_not_the_id() -> None:
+    runner = FakeRunner()
+
+    assert cli.main(["hb", "--caps", "000-012a", "drill bits"], run=runner) == 0
+
+    assert runner.printed_values() == {"id": "000-012a", "text": "DRILL BITS"}
