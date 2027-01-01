@@ -1,4 +1,4 @@
-"""The `label` command: what it sends to `tt` and `p21`."""
+"""The `label` command: what it sends to `p21`."""
 
 import json
 import shutil
@@ -8,29 +8,27 @@ import pytest
 
 from labels import cli
 
-TOOLS_INSTALLED = all(shutil.which(tool) for tool in ("tt", "p21"))
+P21_INSTALLED = shutil.which("p21") is not None
 
 
 class FakeRunner:
     """Stand in for subprocess.run and record each command."""
 
-    def __init__(self, print_exit_code: int = 0, missing_tool: str | None = None) -> None:
+    def __init__(self, print_exit_code: int = 0, installed: bool = True) -> None:
         self.print_exit_code = print_exit_code
-        self.missing_tool = missing_tool
+        self.installed = installed
         self.commands: list[list[str]] = []
 
     def __call__(self, command: list[str], **options: object) -> subprocess.CompletedProcess[str]:
         self.commands.append(list(command))
-        if command[0] == self.missing_tool:
+        if not self.installed:
             raise FileNotFoundError(command[0])
-        if command[0] == "tt":
-            return subprocess.CompletedProcess(command, 0, stdout=str(options["input"]).title(), stderr="")
         return subprocess.CompletedProcess(command, self.print_exit_code)
 
     @property
     def print_command(self) -> list[str]:
         """Return the one `p21` command that ran."""
-        (command,) = [command for command in self.commands if command[0] == "p21"]
+        (command,) = self.commands
         return command
 
     def printed_values(self) -> dict[str, str]:
@@ -56,7 +54,6 @@ def test_raw_keeps_the_text_as_typed() -> None:
     cli.main(["text", "--raw", "eBay returns"], run=runner)
 
     assert runner.printed_values() == {"text": "eBay returns"}
-    assert all(command[0] != "tt" for command in runner.commands)
 
 
 def test_backslash_n_starts_a_new_line() -> None:
@@ -98,14 +95,13 @@ def test_empty_value_is_refused_and_nothing_prints(arguments: list[str], capsys:
     assert "is empty" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("tool", ["tt", "p21"])
-def test_missing_tool_is_reported_by_name(tool: str, capsys: pytest.CaptureFixture[str]) -> None:
-    runner = FakeRunner(missing_tool=tool)
+def test_missing_p21_is_reported_by_name(capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner(installed=False)
 
     exit_code = cli.main(["text", "garage bin"], run=runner)
 
     assert exit_code == cli.EXIT_TOOL_MISSING
-    assert f"`{tool}` is not installed" in capsys.readouterr().err
+    assert "`p21` is not installed" in capsys.readouterr().err
 
 
 def test_printer_failure_keeps_the_p21_exit_code() -> None:
@@ -128,12 +124,12 @@ def test_no_template_file_is_left_without_a_command() -> None:
     assert files == {template.path.name for template in cli.TEMPLATES.values()}
 
 
-@pytest.mark.skipif(not TOOLS_INSTALLED, reason="needs the tt and p21 commands")
+@pytest.mark.skipif(not P21_INSTALLED, reason="needs the p21 command")
 @pytest.mark.parametrize(
     "arguments",
     [["text", "garage bin 4"], ["hb", "000-0123", "drill bits"], ["pis"], ["time"]],
 )
-def test_real_tools_print_each_template_on_the_mock_printer(
+def test_real_p21_prints_each_template_on_the_mock_printer(
     arguments: list[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("P21_DEVICE", "mock:")

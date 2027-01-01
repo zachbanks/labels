@@ -1,7 +1,6 @@
 """The `label` command: fill one of my label templates and print it.
 
-`tt titlecase` puts the text in Title Case. `p21 print` renders the template
-and sends it to the Nelko P21 printer.
+`p21 print` renders the template and sends it to the Nelko P21 printer.
 """
 
 from __future__ import annotations
@@ -13,10 +12,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from labels.titlecase import title_case
+
 TEMPLATE_DIR = Path(__file__).parent / "templates"
-TITLE_CASE_COMMAND = ("tt", "titlecase")
 PRINT_COMMAND = ("p21", "print")
-TITLE_CASE_TIMEOUT_SECONDS = 10
 LINE_BREAK = "\\n"
 ID_PREFIX = "#"
 
@@ -96,33 +95,11 @@ def run_tool(run: Runner, command: Sequence[str], **options: object) -> subproce
         raise LabelError(message, EXIT_TOOL_MISSING) from error
 
 
-def title_case(text: str, run: Runner) -> str:
-    """Return the text in Title Case, as `tt titlecase` writes it.
-
-    Raises:
-        LabelError: `tt` is not installed or it failed.
-    """
-    try:
-        result = run_tool(
-            run,
-            TITLE_CASE_COMMAND,
-            input=text,
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=TITLE_CASE_TIMEOUT_SECONDS,
-        )
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
-        message = f"`{' '.join(TITLE_CASE_COMMAND)}` failed: {error}. Use --raw to print the text as typed."
-        raise LabelError(message, EXIT_USAGE) from error
-    return result.stdout.strip()
-
-
-def read_values(template: Template, arguments: argparse.Namespace, run: Runner) -> dict[str, str]:
+def read_values(template: Template, arguments: argparse.Namespace) -> dict[str, str]:
     """Return the value for each field of the template, cleaned for print.
 
     Raises:
-        LabelError: A value is empty, or Title Case failed.
+        LabelError: A value is empty.
     """
     values: dict[str, str] = {}
     for field in template.fields:
@@ -135,7 +112,7 @@ def read_values(template: Template, arguments: argparse.Namespace, run: Runner) 
             raise LabelError(f"The {field} is empty. Give a {field} to print.", EXIT_USAGE)
         values[field] = value
     if TEXT_FIELD in values and not arguments.raw:
-        values[TEXT_FIELD] = title_case(values[TEXT_FIELD], run)
+        values[TEXT_FIELD] = title_case(values[TEXT_FIELD])
     return values
 
 
@@ -144,7 +121,7 @@ def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run) -> int
 
     Args:
         argv: The command-line words. None reads `sys.argv`.
-        run: Runs the external tools. Tests replace it.
+        run: Runs `p21`. Tests replace it.
 
     Returns:
         0 when `p21` accepted the label, the `p21` exit code when it did not,
@@ -153,7 +130,7 @@ def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run) -> int
     arguments = build_parser().parse_args(argv)
     template = TEMPLATES[arguments.template]
     try:
-        values = read_values(template, arguments, run)
+        values = read_values(template, arguments)
         command = [*PRINT_COMMAND, str(template.path)]
         for field, value in values.items():
             command += ["--var", f"{field}={value}"]

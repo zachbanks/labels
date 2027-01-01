@@ -7,11 +7,11 @@ a form, a Home Assistant button or a phone shortcut.
 
 ## Today
 
-    label (this repo)  ->  tt titlecase      Title Case for the text
-                       ->  p21 print         render the template, send it over Bluetooth
+    label (this repo)  ->  p21 print         render the template, send it over Bluetooth
 
 - `src/labels/templates/*.p21.json`: the label designs. The format belongs to p21studio.
-- `src/labels/cli.py`: the `TEMPLATES` table, input cleanup, and the calls to `tt` and `p21`.
+- `src/labels/cli.py`: the `TEMPLATES` table, input cleanup, and the call to `p21`.
+- `src/labels/titlecase.py`: Title Case for the text.
 - All printer knowledge (protocol, Bluetooth, rendering) stays in p21studio. This repo does not copy it.
 
 ## Planned shape
