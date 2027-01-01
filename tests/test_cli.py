@@ -128,10 +128,11 @@ def test_every_template_has_a_file_that_uses_its_fields() -> None:
             assert "{{" + field + "}}" in text, f"{template.path.name} does not use {field}"
 
 
-def test_every_text_element_uses_the_one_label_font() -> None:
+def test_typed_text_prints_in_inter_and_dates_and_numbers_in_roboto() -> None:
     for template in cli.TEMPLATES.values():
-        elements = json.loads(template.path.read_text(encoding="utf-8"))["elements"]
-        assert [element["font"] for element in elements] == ["JetBrains Mono"] * len(elements), template.name
+        for element in json.loads(template.path.read_text(encoding="utf-8"))["elements"]:
+            font = "Inter" if element["text"] == "{{text}}" else "Roboto"
+            assert element["font"] == font, f"{template.name}: {element['text']}"
 
 
 def test_no_template_file_is_left_without_a_command() -> None:

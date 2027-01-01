@@ -3,6 +3,6 @@
   "name": "pis",
   "media": "14x40",
   "elements": [
-    {"type": "text", "font": "JetBrains Mono", "x": 4, "y": 2, "w": 276, "h": 92, "text": "PIS: {{datetime:%Y-%m-%d %H:%M:%S}}", "bold": true}
+    {"type": "text", "font": "Roboto", "x": 4, "y": 2, "w": 276, "h": 92, "text": "PIS: {{datetime:%Y-%m-%d %H:%M:%S}}", "bold": true}
   ]
 }

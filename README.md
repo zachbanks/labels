@@ -116,8 +116,8 @@ Rules that save labels:
 
 `src/labels/templates/` holds one `<name>.p21.json` file per template.
 The format is in the p21studio `AGENTS.md`. The canvas is 284 x 96 dots for a 14 x 40 mm label.
-Every text element uses the JetBrains Mono font, so digits and hyphens in a date have equal spacing.
-Install it (`brew install --cask font-jetbrains-mono`); without it, `p21` warns and uses its default font.
+The text that you type prints in Inter. Dates, times and IDs print in Roboto, which gives every digit the same width.
+Install both (`brew install --cask font-inter font-roboto`); without a font, `p21` warns and uses its default font.
 
 Add a template:
 
