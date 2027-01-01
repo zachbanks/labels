@@ -3,7 +3,7 @@
   "name": "dated",
   "media": "14x40",
   "elements": [
-    {"type": "text", "font": "JetBrains Mono", "x": 4, "y": 2, "w": 276, "h": 64, "text": "{{text}}", "bold": true},
-    {"type": "text", "font": "JetBrains Mono", "x": 4, "y": 71, "w": 276, "h": 23, "text": "{{date:%Y-%m-%d}}"}
+    {"type": "text", "font": "Inter", "x": 4, "y": 2, "w": 276, "h": 64, "text": "{{text}}", "bold": true},
+    {"type": "text", "font": "Roboto", "x": 4, "y": 71, "w": 276, "h": 23, "text": "{{date:%Y-%m-%d}}"}
   ]
 }
