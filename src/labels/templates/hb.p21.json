@@ -3,7 +3,7 @@
   "name": "hb",
   "media": "14x40",
   "elements": [
-    {"type": "text", "x": 4, "y": 2, "w": 276, "h": 56, "text": "{{text}}", "bold": true},
-    {"type": "text", "x": 4, "y": 60, "w": 276, "h": 34, "text": "HB ID: #{{id}}", "bold": true}
+    {"type": "text", "font": "JetBrains Mono", "x": 4, "y": 2, "w": 276, "h": 56, "text": "{{text}}", "bold": true},
+    {"type": "text", "font": "JetBrains Mono", "x": 4, "y": 60, "w": 276, "h": 34, "text": "HB ID: #{{id}}", "bold": true}
   ]
 }
