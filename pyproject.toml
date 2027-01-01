@@ -5,8 +5,10 @@ build-backend = "hatchling.build"
 [project]
 name = "labels"
 version = "0.1.0"
-description = "Print my label templates on the Nelko P21 printers"
+description = "Print label templates on Nelko P21 Bluetooth label printers"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "Zach Banks" }]
 dependencies = []
