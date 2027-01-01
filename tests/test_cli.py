@@ -64,6 +64,16 @@ def test_backslash_n_starts_a_new_line() -> None:
     assert runner.printed_values() == {"text": "Line One\nLine Two"}
 
 
+def test_dated_label_prints_the_text_with_the_dated_template() -> None:
+    runner = FakeRunner()
+
+    exit_code = cli.main(["dated", "garage", "bin", "4"], run=runner)
+
+    assert exit_code == 0
+    assert runner.print_command[2] == str(cli.TEMPLATE_DIR / "dated.p21.json")
+    assert "text=Garage Bin 4" in runner.print_command
+
+
 def test_hb_label_title_cases_the_text_but_not_the_id() -> None:
     runner = FakeRunner()
 
@@ -127,7 +137,7 @@ def test_no_template_file_is_left_without_a_command() -> None:
 @pytest.mark.skipif(not P21_INSTALLED, reason="needs the p21 command")
 @pytest.mark.parametrize(
     "arguments",
-    [["text", "garage bin 4"], ["hb", "000-0123", "drill bits"], ["pis"], ["time"]],
+    [["text", "garage bin 4"], ["dated", "garage bin 4"], ["hb", "000-0123", "drill bits"], ["pis"], ["time"]],
 )
 def test_real_p21_prints_each_template_on_the_mock_printer(
     arguments: list[str], monkeypatch: pytest.MonkeyPatch

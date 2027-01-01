@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "name": "dated",
+  "media": "14x40",
+  "elements": [
+    {"type": "text", "x": 4, "y": 2, "w": 276, "h": 64, "text": "{{text}}", "bold": true},
+    {"type": "text", "x": 4, "y": 71, "w": 276, "h": 23, "text": "{{date:%Y-%m-%d}}"}
+  ]
+}
