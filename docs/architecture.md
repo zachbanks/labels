@@ -3,51 +3,57 @@
 ## Goal
 
 Fast label printing: one action, and a label comes out. The action can be a command,
-a form, a Home Assistant button or a phone shortcut.
+a Home Assistant button or a phone shortcut.
 
-## Today
+## Shape
 
-    label (this repo)  ->  p21 print         render the template, send it over Bluetooth
+    clients:  iOS Shortcut | Home Assistant | scripts        label CLI
+                    |  HTTPS + client token                      |
+    API:      labels-api   (templates, checks, job queue)        |
+                    ^  HTTP + agent token                        |
+    agent:    labels-agent (waits for a printer, prints)         |
+                    |                                            |
+    printer:  p21 (p21studio)  -- Bluetooth -->  Nelko P21  <----+
 
-- `src/labels/templates/*.p21.json`: the label designs. The format belongs to p21studio.
-- `src/labels/cli.py`: the `TEMPLATES` table, input cleanup, and the call to `p21`.
-- `src/labels/titlecase.py`: Title Case for the text.
-- All printer knowledge (protocol, Bluetooth, rendering) stays in p21studio. This repo does not copy it.
+| Module | Owns |
+|---|---|
+| `core.py` | The `TEMPLATES` table and the cleanup of values. Every front end uses it |
+| `titlecase.py` | Title Case for the text |
+| `templates/*.p21.json` | The label designs. The format belongs to p21studio |
+| `jobs.py` | The queue: wait, expiry, the duplicate guard and the size limit |
+| `api.py` | The REST API |
+| `agent.py` | The only code that uses Bluetooth, through `p21` |
+| `config.py` | The TOML config and the secrets from the environment |
+| `heartbeat.py` | The push to the uptime monitor |
+| `cli.py` | The `label` command. It prints directly, without the service |
 
-## Planned shape
+## Decisions
 
-Each new front end must call the same print function, so a label looks the same from every entry point.
+- **The API and the agent are two processes.** The agent calls the API over HTTP. So the API can run in a
+  container, and the agent stays on a machine with Bluetooth. A Docker container on macOS cannot use Bluetooth.
+- **The agent asks for work (poll).** The API never calls the agent, so the agent needs no open port.
+- **The queue is in memory.** A job lives 2 minutes at most, so a restart loses little. There is no database.
+- **The agent scans only while a job waits.** An idle service makes no Bluetooth traffic.
+- **A print is never sent again.** The printer gives no confirmation, and a second send can waste a label.
+- **The API fills the date and time** (the `datetime` value). The label shows the time of the request.
+- **Printers belong to the agent config.** An address means something only on that machine: a MAC address on
+  Linux, a per-machine UUID on macOS. The agent reports its aliases to the API.
+- **All printer knowledge stays in p21studio** (protocol, Bluetooth, rendering). This repo does not copy it.
 
-    front ends:  CLI  |  form (TUI)  |  REST API  ->  Home Assistant, iOS Shortcuts
-                          |
-    core:        print_label(template, values, printer)   one function, no user interface code
-                          |
-    printer:     p21 (p21studio)
+## Rules for growth
 
-Rules for growth:
-
-1. Front ends hold no label logic. They collect values and call the core.
-2. A new label is a template file plus one `Template` line. It needs no front-end change.
+1. Front ends hold no label logic. They send a template name and values.
+2. A new label is a template file plus one `Template` line in `core.py`. It needs no other change.
 3. Printer code changes go to the p21studio fork, not here.
-4. Do not add a layer before a second user of it exists. Split `cli.py` into a core module
-   when the second front end arrives, not earlier.
+4. Do not add a layer before a second user of it exists.
 
 ## Roadmap
 
-In order. Each item is one branch and one PR.
+Each item is one branch and one PR.
 
-1. **Wait for the printer.** Today a print fails at once when the printer is off. Add an option
-   that waits until the printer connects, then prints. The button and phone flows need this.
-2. **Core module.** Move `print_label` out of `cli.py` when item 3 or 4 starts.
-3. **Form.** Pick a template, type the values, see which printers are connected.
-4. **REST API.** A small authenticated service on a machine in Bluetooth range of a printer.
-   Home Assistant and iOS Shortcuts call it. p21studio already has a token-protected HTTP server;
-   check if it is enough before writing a new one.
-5. **More printers.** Name each printer and pick one per print.
-6. **Homebox.** Print the `hb` label from Homebox Go with the item name and ID.
-7. **Linux.** Test on Omarchy (Bluetooth Classic or BLE).
-
-## Open decisions
-
-- Which machine runs the REST API. It must stay on and sit within Bluetooth range of a printer.
-- How the API authenticates callers. It must not be open on the network.
+1. **Move the API to a container** on the home server. The agent stays native; change `api_url` in its config.
+2. **Home Assistant button** that calls `POST /print`.
+3. **Form.** Pick a template, type the values, see the printers.
+4. **`label` through the API**, so a terminal print also waits for a printer.
+5. **Homebox.** Print the `hb` label from Homebox Go with the item name and ID.
+6. **Linux.** Test the agent on Omarchy (Bluetooth Classic or BLE).

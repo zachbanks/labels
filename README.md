@@ -1,6 +1,10 @@
 # labels
 
-The `label` command prints label templates on Nelko P21 Bluetooth label printers, without the phone app.
+Print label templates on Nelko P21 Bluetooth label printers, without the phone app.
+
+- The `label` command prints from a terminal.
+- The print service takes requests over HTTP from a phone, Home Assistant or a script.
+  A label waits for a printer to come on, then prints.
 
 `label` fills a template and hands it to `p21`
 ([my fork of p21studio](https://github.com/zachbanks/p21studio)), which renders and prints it.
@@ -24,6 +28,75 @@ Try a label without a printer. This saves a PNG and uses no label:
 
     P21_DEVICE=mock: label text garage bin 4
 
+## Print service
+
+The service has two parts. They can run on one machine.
+
+- `labels-api`: the REST API. It checks the token, cleans the values and holds the queue.
+- `labels-agent`: the print agent. It runs in Bluetooth range of the printers. It takes jobs from the API,
+  waits for a printer to come on, and prints with `p21`.
+
+### Requests
+
+Every request except `/health` needs the header `Authorization: Bearer <client token>`.
+
+| Request | Does |
+|---|---|
+| `GET /health` | Answers `{"status": "ok"}`. No token |
+| `GET /templates` | Lists the templates, their fields and the default template |
+| `GET /printers` | Lists the printer aliases and the time since the agent last asked for work |
+| `POST /print` | Queues one label and answers with the job |
+| `GET /jobs/<id>` | Gives the job status: `queued`, `printing`, `printed`, `failed` or `expired` |
+
+    curl -X POST https://<host>/print \
+      -H "Authorization: Bearer $LABELS_CLIENT_TOKEN" -H "Content-Type: application/json" \
+      -d '{"template": "hb", "values": {"text": "drill bits", "id": "000-0123"}}'
+
+`POST /print` takes these keys. All are optional.
+
+| Key | Meaning |
+|---|---|
+| `template` | The template name. Without it, the default template prints |
+| `values` | The template fields, for example `{"text": "garage bin 4"}` |
+| `printer` | A printer alias. Without it, the first printer that is on prints |
+| `raw` | `true` keeps the text as typed (no Title Case) |
+
+Rules that save labels:
+
+- A job waits 2 minutes for a printer. Then it expires and never prints.
+- An identical request in 5 seconds is refused (409).
+- At most 5 jobs wait at one time (429).
+- A print is sent one time. A failed or unclear print is reported in the job and is not sent again.
+- The date and time on a label is the time of the request, not the time the printer came on.
+- `printed` means the printer accepted the label. The printer does not report that paper came out.
+
+### Set up
+
+1. Copy [deploy/config.example.toml](deploy/config.example.toml) to `~/.config/labels/config.toml`.
+   Run `p21 scan` with each printer on, and give each one an alias under `[printers]`.
+2. Copy [deploy/env.example](deploy/env.example) to `~/.config/labels/env`, run `chmod 600` on it, and fill it in.
+   The tokens are secrets. Make each one with `openssl rand -hex 32`.
+3. Start both parts: `labels-api` and `labels-agent`. Each reads the config file and the environment.
+   On macOS, [deploy/launchd](deploy/launchd) has a service file for each part:
+
+       cp deploy/launchd/*.plist ~/Library/LaunchAgents/
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.zachbanks.labels-api.plist
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.zachbanks.labels-agent.plist
+
+   The logs are in `~/.local/state/labels/`. macOS can ask to allow Bluetooth the first time.
+4. Do not open the API port to the network. Put it behind HTTPS that only your devices can reach, for example
+   `tailscale serve --bg http://127.0.0.1:8721`.
+5. Optional: put an Uptime Kuma push URL for each part in the `env` file. Each part pushes one time per minute.
+   The agent pushes only while it can reach the API. A printer that is off does not stop the pushes.
+
+### iOS Shortcut
+
+1. Add the action **Get Contents of URL**. URL: `https://<host>/print`. Method: POST.
+2. Headers: `Authorization` = `Bearer <client token>`.
+3. Request Body: JSON. Add `template` (Text). For `text` or `hb`, add `values` (Dictionary) with `text` and `id`.
+   Use **Ask for Input** for a value that changes.
+4. Add **Show Result** to see the answer.
+
 ## Install
 
 1. Install `p21` from [the fork](https://github.com/zachbanks/p21studio).
@@ -32,6 +105,8 @@ Try a label without a printer. This saves a PNG and uses no label:
 
        git clone https://github.com/zachbanks/labels
        uv tool install -e labels
+
+   This installs `label`, `labels-api` and `labels-agent`.
 
 ## Templates
 
@@ -53,6 +128,8 @@ Add a template:
 
 The tests use a fake runner, so they print nothing. Four tests run the real `p21` on the mock printer.
 They skip when `p21` is not installed.
+
+Try the service without a printer: set `test = "mock:"` under `[printers]`. Each print saves a PNG.
 
 Each change gets a branch, a worktree in `.worktrees/<branch>` and a PR. Commit messages are in English.
 

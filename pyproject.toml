@@ -9,12 +9,14 @@ description = "Print label templates on Nelko P21 Bluetooth label printers"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "Zach Banks" }]
-dependencies = []
+dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "httpx>=0.27"]
 
 [project.scripts]
 label = "labels.cli:main"
+labels-api = "labels.api:main"
+labels-agent = "labels.agent:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.14", "basedpyright>=1.31"]
@@ -27,7 +29,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 120
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "ANN", "D", "SIM", "RUF"]
