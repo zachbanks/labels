@@ -1,0 +1,24 @@
+# labels config. Copy to ~/.config/labels/config.toml (or set LABELS_CONFIG to another path).
+# Every key is optional. The values here are the defaults. Restart the services after a change.
+
+[api]
+host = "127.0.0.1"                      # Keep 127.0.0.1 and put HTTPS in front (tailscale serve).
+port = 8721
+default_template = "time"               # Prints when a request names no template. "" turns this off.
+job_timeout_seconds = 120               # A job that waits longer for a printer is dropped.
+duplicate_window_seconds = 5            # An identical request in this time is refused. 0 turns this off.
+max_queued_jobs = 5
+timestamp_format = "%Y-%m-%d %H:%M:%S"  # strftime format of the date and time on a label.
+heartbeat_seconds = 60
+
+[agent]
+api_url = "http://127.0.0.1:8721"
+poll_seconds = 2                        # Time between two requests for work.
+scan_seconds = 2                        # Length of one Bluetooth scan. Raise it if a printer is missed.
+print_timeout_seconds = 90
+heartbeat_seconds = 60
+
+[printers]
+# alias = "<p21 device>". Find the device with `p21 scan` while the printer is on.
+# The address is a MAC address on Linux and a per-machine UUID on macOS.
+# desk = "ble:00000000-0000-0000-0000-000000000000"
