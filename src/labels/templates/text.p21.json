@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "name": "text",
+  "media": "14x40",
+  "elements": [
+    {"type": "text", "x": 4, "y": 2, "w": 276, "h": 92, "text": "{{text}}", "bold": true}
+  ]
+}

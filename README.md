@@ -1,32 +1,55 @@
 # labels
 
-My label templates for the Nelko P21 printers. The `p21` command
-([my fork of p21studio](https://github.com/zachbanks/p21studio)) renders and prints them.
+The `label` command prints my label templates on the Nelko P21 printers.
+
+`label` fills a template and hands it to `p21`
+([my fork of p21studio](https://github.com/zachbanks/p21studio)), which renders and prints it.
+`tt titlecase` ([texttool](https://github.com/zachbanks/texttool)) puts the text in Title Case.
 
 ## Print
 
-| Label | Command |
-|---|---|
-| Text, sized to fit and centered | `label Garage bin 4` |
-| Two lines | `label 'Line one\nLine two'` |
-| Date and time stamp | `p21 print -T pis` |
+| Label | Command | Prints |
+|---|---|---|
+| Text | `label text garage bin 4` | `Garage Bin 4`, sized to fit and centered |
+| Homebox | `label hb 000-0123 drill bits` | `Drill Bits` on line 1, `HB ID: #000-0123` on line 2 |
+| PIS time stamp | `label pis` | `PIS: 2027-01-01 10:34:23` |
+| Time stamp | `label time` | `2027-01-01 10:34:23` |
 
-`label` is a shell function in my dotfiles. It runs `p21 print -t "<text>"`.
+- Text goes to Title Case. `--raw` keeps it as typed: `label text --raw eBay returns`.
+- `\n` starts a new line: `label text 'line one\nline two'`.
+- Long text wraps and shrinks to fit.
+- The exit code is 0 when the printer accepted the label. Other codes come from `p21` (3: not ready, 4: no connection).
+
+Try a label without a printer. This saves a PNG and uses no label:
+
+    P21_DEVICE=mock: label text garage bin 4
+
+## Install
+
+1. Install `p21` and `tt`, and set the printer with `p21 scan` and `p21 use <device>`.
+2. Install `label`:
+
+       uv tool install -e ~/Code/labels
 
 ## Templates
 
-`templates/` holds one `<name>.p21.json` file per template. `p21 print -T <name>` prints one.
-`p21` reads its templates from this folder through a symlink.
+`src/labels/templates/` holds one `<name>.p21.json` file per template.
+The format is in the p21studio `AGENTS.md`. The canvas is 284 x 96 dots for a 14 x 40 mm label.
 
-Set up the symlink on a new machine:
+Add a template:
 
-    # macOS
-    ln -s ~/Code/labels/templates ~/Library/Application\ Support/p21studio/templates
+1. Write `src/labels/templates/<name>.p21.json`. Use `{{name}}` for each value.
+2. Add a `Template` line to `TEMPLATES` in `src/labels/cli.py`. A test fails if a file has no command.
+3. Render it on the mock printer and look at the PNG before you print a real label.
 
-On Linux, run `p21 template list` to see the folder that `p21` uses, and link that folder.
+## Develop
 
-## Add or change a template
+    uv sync
+    uv run pytest
+    uv run ruff check . && uv run ruff format --check .
+    uv run basedpyright src tests
 
-1. Write `templates/<name>.p21.json`. The format is in the p21studio `AGENTS.md`.
-2. Render it without a printer: `p21 print -T <name> -d mock: --json`. Open the PNG from `mock_png`.
-3. Print one label, then commit.
+The tests use a fake runner, so they print nothing. Four tests run the real `tt` and `p21` on the mock printer.
+They skip when those commands are not installed.
+
+Each change gets a branch, a worktree in `.worktrees/<branch>` and a PR. Commit messages are in English.
