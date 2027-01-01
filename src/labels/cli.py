@@ -19,6 +19,7 @@ from labels.core import (
     TEXT_FIELD,
     LabelError,
     clean_values,
+    label_source,
 )
 
 __all__ = ["EXIT_TOOL_MISSING", "EXIT_USAGE", "TEMPLATES", "TEMPLATE_DIR", "main"]
@@ -39,6 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
         if TEXT_FIELD in template.fields:
             command.add_argument(TEXT_FIELD, nargs="+", help=f"The text to print. {LINE_BREAK} starts a new line")
             command.add_argument("--raw", action="store_true", help="Keep the text as typed (no Title Case)")
+        command.add_argument("--border", action="store_true", help="Draw a line around the label")
     return parser
 
 
@@ -73,7 +75,7 @@ def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run) -> int
         if TEXT_FIELD in typed:
             typed[TEXT_FIELD] = " ".join(typed[TEXT_FIELD])
         values = clean_values(template, typed, raw=getattr(arguments, "raw", False))
-        command = [*PRINT_COMMAND, str(template.path)]
+        command = [*PRINT_COMMAND, str(label_source(template, arguments.border))]
         for field, value in values.items():
             command += ["--var", f"{field}={value}"]
         return run_tool(run, command).returncode

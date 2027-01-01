@@ -43,6 +43,7 @@ class Job:
         created_at: The queue clock time of the request, in seconds.
         status: Where the job is in its life.
         error: Why the job failed. None when it did not fail.
+        border: Draw a line around the label.
     """
 
     id: str
@@ -53,6 +54,7 @@ class Job:
     created_at: float
     status: JobStatus = JobStatus.QUEUED
     error: str | None = None
+    border: bool = False
 
     def as_dict(self) -> dict[str, object]:
         """Return the job as clients and the agent see it."""
@@ -64,6 +66,7 @@ class Job:
             "stamp": self.stamp,
             "status": self.status.value,
             "error": self.error,
+            "border": self.border,
         }
 
 
@@ -94,7 +97,9 @@ class JobQueue:
         self._history = history
         self._jobs: dict[str, Job] = {}
 
-    def submit(self, template: str, values: Mapping[str, str], printer: str | None, stamp: str) -> Job:
+    def submit(
+        self, template: str, values: Mapping[str, str], printer: str | None, stamp: str, border: bool = False
+    ) -> Job:
         """Add a job.
 
         Raises:
@@ -103,14 +108,14 @@ class JobQueue:
         """
         now = self._clock()
         self._expire(now)
-        request = (template, dict(values), printer)
+        request = (template, dict(values), printer, border)
         for job in self._jobs.values():
             is_recent = now - job.created_at < self._duplicate_window
-            if is_recent and (job.template, job.values, job.printer) == request:
+            if is_recent and (job.template, job.values, job.printer, job.border) == request:
                 raise DuplicateJobError
         if len(self._queued()) >= self._max_queued:
             raise QueueFullError
-        job = Job(uuid.uuid4().hex, template, dict(values), printer, stamp, now)
+        job = Job(uuid.uuid4().hex, template, dict(values), printer, stamp, now, border=border)
         self._jobs[job.id] = job
         while len(self._jobs) > self._history:
             del self._jobs[next(iter(self._jobs))]

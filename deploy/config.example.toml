@@ -5,6 +5,7 @@
 host = "127.0.0.1"                      # Keep 127.0.0.1 and put HTTPS in front (tailscale serve).
 port = 8721
 default_template = "time"               # Prints when a request names no template. "" turns this off.
+border = false                          # Draws a line around each label. A request can say otherwise.
 job_timeout_seconds = 120               # A job that waits longer for a printer is dropped.
 duplicate_window_seconds = 5            # An identical request in this time is refused. 0 turns this off.
 max_queued_jobs = 5
