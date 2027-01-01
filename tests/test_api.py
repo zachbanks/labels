@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from labels.api import create_app
 from labels.config import ApiConfig, Config
+from labels.core import TEMPLATES
 
 CLIENT = {"Authorization": "Bearer client-secret"}
 AGENT = {"Authorization": "Bearer agent-secret"}
@@ -41,7 +42,9 @@ def test_templates_lists_each_template_and_the_default(client: TestClient) -> No
     body = client.get("/templates", headers=CLIENT).json()
 
     assert body["default"] == "time"
-    assert {"name": "hb", "summary": body["templates"][1]["summary"], "fields": ["id", "text"]} in body["templates"]
+    fields = {template["name"]: template["fields"] for template in body["templates"]}
+    assert fields["hb"] == ["id", "text"]
+    assert set(fields) == set(TEMPLATES)
 
 
 def test_print_queues_a_clean_job_with_the_time_of_the_request(client: TestClient) -> None:

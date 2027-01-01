@@ -14,6 +14,7 @@ Print label templates on Nelko P21 Bluetooth label printers, without the phone a
 | Label | Command | Prints |
 |---|---|---|
 | Text | `label text garage bin 4` | `Garage Bin 4`, sized to fit and centered |
+| Text with date | `label dated garage bin 4` | `Garage Bin 4` on line 1, `2027-01-01` small on line 2 |
 | Homebox | `label hb 000-0123 drill bits` | `Drill Bits` on line 1, `HB ID: #000-0123` on line 2 |
 | PIS time stamp | `label pis` | `PIS: 2027-01-01 10:34:23` |
 | Time stamp | `label time` | `2027-01-01 10:34:23` |
