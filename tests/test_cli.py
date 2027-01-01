@@ -84,7 +84,7 @@ def test_hb_label_title_cases_the_text_but_not_the_id() -> None:
     assert runner.printed_values() == {"id": "000-0123", "text": "Drill Bits"}
 
 
-@pytest.mark.parametrize("template", ["pis", "time"])
+@pytest.mark.parametrize("template", ["pis", "time", "date"])
 def test_time_stamp_labels_need_no_values(template: str) -> None:
     runner = FakeRunner()
 
@@ -137,7 +137,14 @@ def test_no_template_file_is_left_without_a_command() -> None:
 @pytest.mark.skipif(not P21_INSTALLED, reason="needs the p21 command")
 @pytest.mark.parametrize(
     "arguments",
-    [["text", "garage bin 4"], ["dated", "garage bin 4"], ["hb", "000-0123", "drill bits"], ["pis"], ["time"]],
+    [
+        ["text", "garage bin 4"],
+        ["dated", "garage bin 4"],
+        ["hb", "000-0123", "drill bits"],
+        ["pis"],
+        ["time"],
+        ["date"],
+    ],
 )
 def test_real_p21_prints_each_template_on_the_mock_printer(
     arguments: list[str], monkeypatch: pytest.MonkeyPatch
