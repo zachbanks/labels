@@ -3,6 +3,6 @@
   "name": "date",
   "media": "14x40",
   "elements": [
-    {"type": "text", "x": 4, "y": 2, "w": 276, "h": 92, "text": "{{date:%Y-%m-%d}}", "bold": true}
+    {"type": "text", "font": "JetBrains Mono", "x": 4, "y": 2, "w": 276, "h": 92, "text": "{{date:%Y-%m-%d}}", "bold": true}
   ]
 }

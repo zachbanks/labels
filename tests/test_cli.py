@@ -128,6 +128,12 @@ def test_every_template_has_a_file_that_uses_its_fields() -> None:
             assert "{{" + field + "}}" in text, f"{template.path.name} does not use {field}"
 
 
+def test_every_text_element_uses_the_one_label_font() -> None:
+    for template in cli.TEMPLATES.values():
+        elements = json.loads(template.path.read_text(encoding="utf-8"))["elements"]
+        assert [element["font"] for element in elements] == ["JetBrains Mono"] * len(elements), template.name
+
+
 def test_no_template_file_is_left_without_a_command() -> None:
     files = {path.name for path in cli.TEMPLATE_DIR.glob("*.p21.json")}
 
