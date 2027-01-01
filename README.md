@@ -4,7 +4,6 @@ The `label` command prints label templates on Nelko P21 Bluetooth label printers
 
 `label` fills a template and hands it to `p21`
 ([my fork of p21studio](https://github.com/zachbanks/p21studio)), which renders and prints it.
-`tt titlecase` ([texttool](https://github.com/zachbanks/texttool)) puts the text in Title Case.
 
 ## Print
 
@@ -15,7 +14,8 @@ The `label` command prints label templates on Nelko P21 Bluetooth label printers
 | PIS time stamp | `label pis` | `PIS: 2027-01-01 10:34:23` |
 | Time stamp | `label time` | `2027-01-01 10:34:23` |
 
-- Text goes to Title Case. `--raw` keeps it as typed: `label text --raw eBay returns`.
+- Text goes to Title Case. Words that already have a capital letter stay as typed (`eBay`, `USB-C`).
+  `--raw` keeps all the text as typed: `label text --raw see notes`.
 - `\n` starts a new line: `label text 'line one\nline two'`.
 - Long text wraps and shrinks to fit.
 - The exit code is 0 when the printer accepted the label. Other codes come from `p21` (3: not ready, 4: no connection).
@@ -26,8 +26,7 @@ Try a label without a printer. This saves a PNG and uses no label:
 
 ## Install
 
-1. Install `p21` from [the fork](https://github.com/zachbanks/p21studio) and `tt` from
-   [texttool](https://github.com/zachbanks/texttool).
+1. Install `p21` from [the fork](https://github.com/zachbanks/p21studio).
 2. Turn the printer on, close the Nelko phone app, then run `p21 scan` and `p21 use <device>`.
 3. Install `label`:
 
@@ -52,8 +51,8 @@ Add a template:
     uv run ruff check . && uv run ruff format --check .
     uv run basedpyright src tests
 
-The tests use a fake runner, so they print nothing. Four tests run the real `tt` and `p21` on the mock printer.
-They skip when those commands are not installed.
+The tests use a fake runner, so they print nothing. Four tests run the real `p21` on the mock printer.
+They skip when `p21` is not installed.
 
 Each change gets a branch, a worktree in `.worktrees/<branch>` and a PR. Commit messages are in English.
 
