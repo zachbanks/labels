@@ -177,3 +177,12 @@ def test_copies_asks_p21_for_that_many_labels() -> None:
 
     assert "-c" not in one.print_command
     assert three.print_command[-2:] == ["-c", "3"]
+
+
+def test_the_homebox_id_line_prints_smaller_than_the_name() -> None:
+    name, homebox_id = json.loads((cli.TEMPLATE_DIR / "hb.p21.json").read_text())["elements"]
+
+    # A name of up to three lines prints larger than a third of its box, so the ID line stays the smaller one.
+    assert homebox_id["max_size"] < name["h"] // 3
+    assert homebox_id["y"] >= name["y"] + name["h"]
+    assert homebox_id["y"] + homebox_id["h"] <= 96
