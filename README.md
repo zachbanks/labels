@@ -24,6 +24,7 @@ Print label templates on Nelko P21 Bluetooth label printers, without the phone a
   `--raw` keeps all the text as typed: `label text --raw see notes`.
 - `--caps` prints the text in capital letters: `label text --caps garage bin`.
 - `--border` draws a line around the label: `label text --border garage bin`. It works with every template.
+- `--copies 3` prints three labels: `label pis --copies 3`.
 - `\n` starts a new line: `label text 'line one\nline two'`.
 - Long text wraps and shrinks to fit.
 - The exit code is 0 when the printer accepted the label. Other codes come from `p21` (3: not ready, 4: no connection).
@@ -50,6 +51,7 @@ Every request except `/health` needs the header `Authorization: Bearer <client t
 | `GET /templates` | Lists the templates, their fields and the default template |
 | `GET /printers` | Lists the printer aliases and the time since the agent last asked for work |
 | `POST /print` | Queues one label and answers with the job |
+| `POST /reprint` | Queues a copy of the last label, with the time stamp of the first print. The optional body `{"copies": 3}` prints more than one. The service forgets the last label when it restarts |
 | `GET /jobs/<id>` | Gives the job status: `queued`, `printing`, `printed`, `failed` or `expired` |
 
     curl -X POST https://<host>/print \
@@ -66,6 +68,7 @@ Every request except `/health` needs the header `Authorization: Bearer <client t
 | `raw` | `true` keeps the text as typed (no Title Case) |
 | `caps` | `true` prints the text in capital letters |
 | `border` | `true` draws a line around the label. Without it, the `border` setting decides (default: no line) |
+| `copies` | How many labels to print, 1 to 10 (default: 1). The time stamp is the same on each |
 
 Rules that save labels:
 

@@ -32,6 +32,7 @@ from labels.core import TEMPLATES, LabelError, clean_values
 from labels.jobs import DuplicateJobError, Job, JobQueue, QueueFullError
 
 TOKEN_PREFIX = "Bearer "
+MAX_COPIES = 10  # One request cannot empty a roll by mistake.
 
 
 class PrintRequest(BaseModel):
@@ -44,6 +45,7 @@ class PrintRequest(BaseModel):
         raw: Keep the text as typed (no Title Case).
         caps: Print the text in capital letters.
         border: Draw a line around the label. None uses the `border` setting.
+        copies: How many labels to print.
     """
 
     template: str | None = None
@@ -52,6 +54,17 @@ class PrintRequest(BaseModel):
     raw: bool = False
     caps: bool = False
     border: bool | None = None
+    copies: int = Field(default=1, ge=1, le=MAX_COPIES)
+
+
+class ReprintRequest(BaseModel):
+    """The body of `POST /reprint`. The body is optional.
+
+    Attributes:
+        copies: How many labels to print.
+    """
+
+    copies: int = Field(default=1, ge=1, le=MAX_COPIES)
 
 
 class AgentPoll(BaseModel):
@@ -154,9 +167,19 @@ def _queue_label(
         values = clean_values(TEMPLATES[name], request.values, raw=request.raw, caps=request.caps)
         border = config.api.border if request.border is None else request.border
         stamp = now().strftime(config.api.timestamp_format)
-        return queue.submit(name, values, request.printer, stamp, border=border)
     except LabelError as error:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
+    return _queued(lambda: queue.submit(name, values, request.printer, stamp, border=border, copies=request.copies))
+
+
+def _queued(submit: Callable[[], Job]) -> Job:
+    """Put a checked label in the queue with `submit`.
+
+    Raises:
+        HTTPException: The label is a duplicate (409), or the queue is full (429).
+    """
+    try:
+        return submit()
     except DuplicateJobError as error:
         detail = "The same label was requested a moment ago. It is not queued again."
         raise HTTPException(status.HTTP_409_CONFLICT, detail) from error
@@ -181,6 +204,20 @@ def _client_routes(config: Config, queue: JobQueue, agent: AgentState, now: Call
     @router.post("/print", status_code=status.HTTP_202_ACCEPTED)
     def print_label(request: PrintRequest) -> dict[str, object]:
         return _queue_label(request, config, queue, agent, now).as_dict()
+
+    @router.post("/reprint", status_code=status.HTTP_202_ACCEPTED)
+    def reprint(request: ReprintRequest | None = None) -> dict[str, object]:
+        last = queue.last()
+        if last is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "No label to print again. The service forgets on a restart.")
+        copies = request.copies if request else 1
+        # The same stamp: the copy shows the time of the first request, not the time of the reprint.
+        copy = _queued(
+            lambda: queue.submit(
+                last.template, last.values, last.printer, last.stamp, border=last.border, copies=copies
+            )
+        )
+        return copy.as_dict()
 
     @router.get("/jobs/{job_id}")
     def job_status(job_id: str) -> dict[str, object]:

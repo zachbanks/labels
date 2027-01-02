@@ -167,3 +167,13 @@ def test_caps_prints_the_text_in_capital_letters_but_not_the_id() -> None:
     assert cli.main(["hb", "--caps", "000-012a", "drill bits"], run=runner) == 0
 
     assert runner.printed_values() == {"id": "000-012a", "text": "DRILL BITS"}
+
+
+def test_copies_asks_p21_for_that_many_labels() -> None:
+    one, three = FakeRunner(), FakeRunner()
+
+    assert cli.main(["pis"], run=one) == 0
+    assert cli.main(["pis", "--copies", "3"], run=three) == 0
+
+    assert "-c" not in one.print_command
+    assert three.print_command[-2:] == ["-c", "3"]

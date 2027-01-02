@@ -42,6 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
             command.add_argument("--raw", action="store_true", help="Keep the text as typed (no Title Case)")
             command.add_argument("--caps", action="store_true", help="Print the text in capital letters")
         command.add_argument("--border", action="store_true", help="Draw a line around the label")
+        command.add_argument("--copies", type=int, default=1, metavar="N", help="Print N labels (default: 1)")
     return parser
 
 
@@ -80,6 +81,8 @@ def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run) -> int
         command = [*PRINT_COMMAND, str(label_source(template, arguments.border))]
         for field, value in values.items():
             command += ["--var", f"{field}={value}"]
+        if arguments.copies != 1:
+            command += ["-c", str(arguments.copies)]
         return run_tool(run, command).returncode
     except LabelError as error:
         print(f"label: {error}", file=sys.stderr)

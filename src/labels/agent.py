@@ -45,8 +45,8 @@ class Link(Protocol):
         """Return True when the printer can print now."""
         ...
 
-    def print(self, source: Path, values: Mapping[str, str], timeout: float) -> str | None:
-        """Print one label one time. Returns None when the printer accepted it, else the reason."""
+    def print(self, source: Path, values: Mapping[str, str], timeout: float, copies: int = 1) -> str | None:
+        """Send one label one time. Returns None when the printer accepted it, else the reason."""
         ...
 
     def close(self) -> None:
@@ -153,7 +153,7 @@ class Agent:
         """
         values = {**job["values"], STAMP_VALUE: job["stamp"]}
         source = label_source(TEMPLATES[job["template"]], job.get("border", False))
-        return link.print(source, values, self.config.agent.print_timeout_seconds)
+        return link.print(source, values, self.config.agent.print_timeout_seconds, job.get("copies", 1))
 
     def close(self) -> None:
         """End every connection."""
