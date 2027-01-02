@@ -79,17 +79,19 @@ class Holder:
                 break
         return self._connected and self.alive()
 
-    def print(self, source: Path, values: Mapping[str, str], timeout: float) -> str | None:
-        """Print one label one time. Returns None when the printer accepted it, else the reason.
+    def print(self, source: Path, values: Mapping[str, str], timeout: float, copies: int = 1) -> str | None:
+        """Send one label one time. Returns None when the printer accepted it, else the reason.
 
         Args:
             source: The template file.
             values: The template values.
             timeout: How long to wait for the answer, in seconds.
+            copies: How many labels the printer makes from this one send.
         """
         try:
             assert self._process.stdin is not None
-            self._process.stdin.write(json.dumps({"source": str(source), "values": dict(values)}) + "\n")
+            job = {"source": str(source), "values": dict(values), "copies": copies}
+            self._process.stdin.write(json.dumps(job) + "\n")
             self._process.stdin.flush()
         except (OSError, ValueError):  # the process ended, so the job did not reach the printer
             self._ended = True

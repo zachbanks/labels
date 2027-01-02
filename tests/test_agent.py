@@ -31,8 +31,9 @@ class FakeLink:
     def ready(self) -> bool:
         return self.is_alive and self.device in self._world.printers_on
 
-    def print(self, source: Path, values: Mapping[str, str], timeout: float) -> str | None:
+    def print(self, source: Path, values: Mapping[str, str], timeout: float, copies: int = 1) -> str | None:
         self._world.prints.append((self.device, source, dict(values)))
+        self._world.copies.append(copies)
         return self._world.print_error
 
     def close(self) -> None:
@@ -47,6 +48,7 @@ class World:
         self.print_error = print_error
         self.links: list[FakeLink] = []
         self.prints: list[tuple[str, Path, dict[str, str]]] = []
+        self.copies: list[int] = []
         self.clock = 1000.0
 
     def connect(self, device: str) -> FakeLink:
@@ -175,3 +177,14 @@ def test_the_heartbeat_goes_out_once_per_interval() -> None:
     service.agent.step()
 
     assert pushes == ["https://kuma.example/push/abc"] * 2
+
+
+def test_a_job_with_copies_is_sent_to_the_printer_one_time_with_the_count() -> None:
+    service = make_service(printers_on=(DESK,))
+    service.request(template="pis", copies=3)
+    service.request(template="time")
+
+    service.agent.step()
+    service.agent.step()
+
+    assert service.world.copies == [3, 1]

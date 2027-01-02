@@ -44,6 +44,7 @@ class Job:
         status: Where the job is in its life.
         error: Why the job failed. None when it did not fail.
         border: Draw a line around the label.
+        copies: How many labels to print.
     """
 
     id: str
@@ -55,6 +56,7 @@ class Job:
     status: JobStatus = JobStatus.QUEUED
     error: str | None = None
     border: bool = False
+    copies: int = 1
 
     def as_dict(self) -> dict[str, object]:
         """Return the job as clients and the agent see it."""
@@ -67,6 +69,7 @@ class Job:
             "status": self.status.value,
             "error": self.error,
             "border": self.border,
+            "copies": self.copies,
         }
 
 
@@ -98,7 +101,14 @@ class JobQueue:
         self._jobs: dict[str, Job] = {}
 
     def submit(
-        self, template: str, values: Mapping[str, str], printer: str | None, stamp: str, border: bool = False
+        self,
+        template: str,
+        values: Mapping[str, str],
+        printer: str | None,
+        stamp: str,
+        *,
+        border: bool = False,
+        copies: int = 1,
     ) -> Job:
         """Add a job.
 
@@ -108,18 +118,22 @@ class JobQueue:
         """
         now = self._clock()
         self._expire(now)
-        request = (template, dict(values), printer, border)
+        request = (template, dict(values), printer, border, copies)
         for job in self._jobs.values():
             is_recent = now - job.created_at < self._duplicate_window
-            if is_recent and (job.template, job.values, job.printer, job.border) == request:
+            if is_recent and (job.template, job.values, job.printer, job.border, job.copies) == request:
                 raise DuplicateJobError
         if len(self._queued()) >= self._max_queued:
             raise QueueFullError
-        job = Job(uuid.uuid4().hex, template, dict(values), printer, stamp, now, border=border)
+        job = Job(uuid.uuid4().hex, template, dict(values), printer, stamp, now, border=border, copies=copies)
         self._jobs[job.id] = job
         while len(self._jobs) > self._history:
             del self._jobs[next(iter(self._jobs))]
         return job
+
+    def last(self) -> Job | None:
+        """Return the newest job, or None when no job is remembered."""
+        return next(reversed(self._jobs.values()), None)
 
     def has_waiting(self, printers: Collection[str]) -> bool:
         """Return True when a job waits that one of these printers can take."""

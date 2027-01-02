@@ -129,3 +129,61 @@ def test_caps_in_a_request_queues_the_text_in_capital_letters(client: TestClient
     job = client.post("/print", json=body, headers=CLIENT).json()
 
     assert job["values"] == {"text": "DRILL BITS"}
+
+
+def test_reprint_queues_a_copy_of_the_last_label_with_its_first_time_stamp() -> None:
+    times = iter([PRESSED_AT, datetime(2027, 1, 1, 10, 40, 0)])
+    config = Config(api=ApiConfig(duplicate_window_seconds=0))
+    app = create_app(config, client_token="client-secret", agent_token="agent-secret", now=lambda: next(times))
+    client = TestClient(app, headers=CLIENT)
+    client.post("/print", json={"template": "pis"})
+    body = {"template": "dated", "values": {"text": "drill bits"}, "caps": True, "border": True}
+    first = client.post("/print", json=body).json()
+
+    response = client.post("/reprint")
+
+    copy = response.json()
+    assert response.status_code == 202
+    assert copy["id"] != first["id"]
+    assert copy["status"] == "queued"
+    for key in ("template", "values", "stamp", "border"):
+        assert copy[key] == first[key], key
+
+
+def test_reprint_prints_one_copy_unless_it_asks_for_more(client: TestClient) -> None:
+    config = Config(api=ApiConfig(duplicate_window_seconds=0))
+    app = create_app(config, client_token="client-secret", agent_token="agent-secret", now=lambda: PRESSED_AT)
+    client = TestClient(app, headers=CLIENT)
+    client.post("/print", json={"template": "pis", "copies": 5})
+
+    assert client.post("/reprint").json()["copies"] == 1
+    assert client.post("/reprint", json={"copies": 2}).json()["copies"] == 2
+
+
+def test_reprint_is_refused_when_no_label_was_printed(client: TestClient) -> None:
+    response = client.post("/reprint", headers=CLIENT)
+
+    assert response.status_code == 404
+    assert "No label" in response.json()["detail"]
+
+
+def test_a_double_tap_on_reprint_is_refused(client: TestClient) -> None:
+    client.post("/print", json={"template": "pis"}, headers=CLIENT)
+
+    assert client.post("/reprint", headers=CLIENT).status_code == 409
+
+
+def test_reprint_needs_the_client_token(client: TestClient) -> None:
+    assert client.post("/reprint").status_code == 401
+
+
+def test_print_queues_the_number_of_copies(client: TestClient) -> None:
+    assert client.post("/print", json={"template": "pis"}, headers=CLIENT).json()["copies"] == 1
+    assert client.post("/print", json={"template": "pis", "copies": 3}, headers=CLIENT).json()["copies"] == 3
+
+
+@pytest.mark.parametrize("copies", [0, -1, 11, "many"])
+def test_a_wrong_number_of_copies_is_refused(client: TestClient, copies: object) -> None:
+    response = client.post("/print", json={"template": "pis", "copies": copies}, headers=CLIENT)
+
+    assert response.status_code == 422

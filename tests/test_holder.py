@@ -42,7 +42,11 @@ def test_a_print_sends_the_template_and_values_and_returns_no_error() -> None:
     error = holder_for(process).print(TEMPLATE, {"text": "Drill Bits"}, timeout=1)
 
     assert error is None
-    assert json.loads(process.stdin.getvalue()) == {"source": "label.p21.json", "values": {"text": "Drill Bits"}}
+    assert json.loads(process.stdin.getvalue()) == {
+        "source": "label.p21.json",
+        "values": {"text": "Drill Bits"},
+        "copies": 1,
+    }
 
 
 @pytest.mark.parametrize(
@@ -118,3 +122,11 @@ def test_real_p21_hold_prints_two_labels_on_one_connection(tmp_path: Path) -> No
 
     assert (first, second) == (None, None)
     assert len(list(tmp_path.glob("*.png"))) == 2
+
+
+def test_a_print_of_several_copies_sends_the_count() -> None:
+    process = FakeProcess(CONNECTED, {"ok": True})
+
+    holder_for(process).print(TEMPLATE, {}, timeout=1, copies=4)
+
+    assert json.loads(process.stdin.getvalue())["copies"] == 4
